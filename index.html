@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>跳转到...</title>
+    <link rel="stylesheet" href="./index.css">
+</head>
+
+<body>
+    <div class="countdown-container">
+        <div id="countdown"></div>
+        <div class="redirect-info">正在准备跳转...</div>
+        <button id="redirect-button">立即跳转</button>
+
+        <div class="collection-section">
+            <div>收藏不迷路</div>
+            <a href="#">加入收藏</a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // 获取当前页面信息
+            let currentPath = window.location.pathname;
+            const currentSearch = window.location.search;
+
+            // 路径转换函数（仅转换根目录index.html）
+            function convertIndexPath(path) {
+                return path === '/index.html' ? '/index.php' : path;
+            }
+
+            // 核心跳转逻辑
+            function redirectToTarget() {
+                const targetPath = convertIndexPath(currentPath);
+                const targetUrl = `http://blog.synthes.site${targetPath}${currentSearch}`;
+                window.location.href = targetUrl;
+            }
+
+            // 倒计时显示
+            let seconds = 10;
+            const countdownElement = document.getElementById('countdown');
+            countdownElement.textContent = seconds;
+
+            const countdown = setInterval(() => {
+                seconds--;
+                countdownElement.textContent = seconds;
+
+                if (seconds <= 0) {
+                    clearInterval(countdown);
+                    redirectToTarget();
+                }
+            }, 1000);
+
+            document.querySelector('#redirect-button').addEventListener('click', redirectToTarget);
+
+            // 收藏功能
+            function addFavorite() {
+                const title = document.title;
+                const url = window.location.href;
+
+                try {
+                    // Firefox
+                    if (window.sidebar && window.sidebar.addPanel) {
+                        window.sidebar.addPanel(title, url, "");
+                    }
+                    // Internet Explorer
+                    else if (window.external && 'AddFavorite' in window.external) {
+                        window.external.AddFavorite(url, title);
+                    }
+                    // WebKit内核（Chrome/Safari）和通用方案
+                    else {
+                        // 方案1：提示快捷键操作
+                        alert(`请按 ${navigator.platform.match(/Mac/i) ? 'Cmd+D' : 'Ctrl+D'} 收藏此页面`);
+
+                        // 方案2：创建可拖拽书签链接
+                        const bookmarkLink = document.createElement('a');
+                        bookmarkLink.href = url;
+                        bookmarkLink.title = title;
+                        bookmarkLink.style.display = 'block';
+                        bookmarkLink.style.color = '#ffd700';
+                        bookmarkLink.style.textDecoration = 'none';
+                        bookmarkLink.innerHTML = '★ 拖动我到书签栏';
+
+                        const container = document.querySelector('.collection-section');
+                        container.appendChild(bookmarkLink);
+                        bookmarkLink.addEventListener('click', (e) => e.preventDefault());
+                    }
+                } catch (e) {
+                    // 终极降级方案
+                    prompt('请复制以下网址手动添加收藏：', url);
+                }
+            }
+
+            document.querySelector('.collection-section a').addEventListener('click', addFavorite);
+        });
+    </script>
+</body>
+
+</html>
